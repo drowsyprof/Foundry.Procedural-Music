@@ -13,7 +13,8 @@ var e = "procedural-music", t = "Procedural Music", n = (e, t, n) => Math.max(t,
 	tension: .2,
 	tempo: 132,
 	wonder: 0,
-	space: .5
+	space: .5,
+	volume: .5
 };
 function a(e, t, i) {
 	let a = e && typeof e == "object" ? e : {}, s = typeof a.band == "string" && a.band in i.bands ? a.band : t.band, c = i.bands[s], l = (e, t) => typeof e == "string" && t?.includes(e) ? e : null, u = typeof a.preset == "string" && i.presets.includes(a.preset) ? a.preset : t.preset, d = typeof a.muse == "string" && a.muse.trim() ? a.muse.trim() : t.muse;
@@ -31,7 +32,8 @@ function a(e, t, i) {
 		tension: n(r(a.tension, t.tension), 0, 1),
 		tempo: Math.round(n(r(a.tempo, t.tempo), 60, 200)),
 		wonder: n(r(a.wonder, t.wonder), 0, 1),
-		space: n(r(a.space, t.space), 0, 1)
+		space: n(r(a.space, t.space), 0, 1),
+		volume: n(r(a.volume, t.volume), 0, 1)
 	};
 }
 function o(e) {
@@ -123,11 +125,14 @@ var f = (e, t) => e.preset !== void 0 && t ? {
 function m(e, t) {
 	let n = e && typeof e == "object" ? e : {}, r = (e) => Array.isArray(e) ? e.filter((e) => e && typeof e == "object") : [], i = (e) => {
 		let n = p(e.id), r = p(e.name), i = p(e.band), a = p(e.preset);
-		return !n || !r || !i || !(i in t.bands) || !a || !t.presets.includes(a) ? null : {
+		if (!n || !r || !i || !(i in t.bands) || !a || !t.presets.includes(a)) return null;
+		let o = Number(e.volume);
+		return {
 			id: n,
 			name: r,
 			band: i,
-			preset: a
+			preset: a,
+			...Number.isFinite(o) ? { volume: Math.max(0, Math.min(1, o)) } : {}
 		};
 	}, a = [];
 	for (let e of r(n.songs)) {
@@ -159,14 +164,16 @@ function h(e, t, n, r) {
 		preset: e.preset,
 		muse: e.muse,
 		groove: e.groove ?? t.groove,
-		lead: e.lead ?? t.lead
+		lead: e.lead ?? t.lead,
+		volume: e.volume
 	};
 }
 var g = (e, t, n) => ({
 	id: n,
 	name: t,
 	band: e.band,
-	preset: e.preset
+	preset: e.preset,
+	volume: e.volume
 }), _ = (e, t) => ({
 	playing: !0,
 	band: e.band,
@@ -178,7 +185,8 @@ var g = (e, t, n) => ({
 		kind: "song",
 		id: e.id
 	},
-	...t
+	...t,
+	...e.volume === void 0 ? {} : { volume: e.volume }
 }), v = (e, t, n) => ({
 	playing: !0,
 	band: e.band,
@@ -190,7 +198,8 @@ var g = (e, t, n) => ({
 		kind: "jam",
 		id: e.id
 	},
-	...t
+	...t,
+	...e.volume === void 0 ? {} : { volume: e.volume }
 }), y = (e, t) => ({
 	songs: e.songs.filter((e) => e.id !== t),
 	jams: e.jams.filter((e) => e.id !== t)
@@ -4230,20 +4239,24 @@ var Kt = class {
 	#t = null;
 	#n = null;
 	#r;
+	#i = .5;
 	constructor(e) {
 		this.#r = e;
 	}
+	get #a() {
+		return this.#i * this.#r;
+	}
 	apply(e) {
-		this.#t = e, game?.audio.unlock.then(() => this.#i());
+		this.#t = e, this.#i = e.volume, this.#e && (this.#e.volume = this.#a), game?.audio.unlock.then(() => this.#o());
 	}
 	stinger(e) {
 		this.#e?.playing && this.#e.stinger(e);
 	}
 	set volume(e) {
-		this.#r = e, this.#e && (this.#e.volume = e);
+		this.#r = e, this.#e && (this.#e.volume = this.#a);
 	}
-	#i() {
-		let e = this.#t, t = this.#a();
+	#o() {
+		let e = this.#t, t = this.#s();
 		if (!e || !t) return;
 		if (!e.playing) {
 			t.playing && (e.ending === "victory" ? t.stinger("victory") : t.stop({ fade: 2 })), this.#n = null;
@@ -4268,18 +4281,18 @@ var Kt = class {
 			lead: o
 		};
 	}
-	#a() {
+	#s() {
 		let e = game?.audio.music;
 		return e ? (this.#e ??= new Bt({
 			context: e,
 			output: e.gainNode,
-			volume: this.#r
-		}), this.#e) : (this.#s(), null);
+			volume: this.#a
+		}), this.#e) : (this.#l(), null);
 	}
-	#o = !1;
-	#s() {
-		if (this.#o) return;
-		this.#o = !0;
+	#c = !1;
+	#l() {
+		if (this.#c) return;
+		this.#c = !0;
 		let e = "Procedural Music can't play here: Foundry has no music audio channel in this browser.";
 		console.error(e), ui.notifications.error(e, { permanent: !0 });
 	}
@@ -4316,7 +4329,7 @@ function Jt(t) {
 		onChange: t.onSaved
 	}), n.register(e, j.volume, {
 		name: "Procedural Music Volume",
-		hint: "How loud the procedural music is on this device, under the Playlists sidebar music volume.",
+		hint: "Your own preference: scales the volume the GM sets for the procedural music (100% hears it as the GM intended). The Playlists sidebar music volume applies too.",
 		scope: "client",
 		config: !0,
 		type: Number,
@@ -4325,7 +4338,7 @@ function Jt(t) {
 			max: 1,
 			step: .05
 		},
-		default: .7,
+		default: 1,
 		onChange: (e) => t.onVolume(Number(e))
 	}), n.register(e, j.controlsExpanded, {
 		scope: "client",
@@ -4339,7 +4352,7 @@ var Yt = `module.${e}`, Xt = () => ({
 	bands: Ut(),
 	presets: Vt()
 }), Zt = () => foundry.utils.randomID(), M = new class {
-	player = new Kt(.7);
+	player = new Kt(1);
 	#e = /* @__PURE__ */ new Set();
 	#t = /* @__PURE__ */ new Set();
 	register() {
@@ -4350,7 +4363,7 @@ var Yt = `module.${e}`, Xt = () => ({
 		});
 	}
 	start() {
-		this.player.volume = Number(qt(j.volume) ?? .7), game?.socket.on(Yt, (e) => this.#a(e));
+		this.player.volume = Number(qt(j.volume) ?? 1), game?.socket.on(Yt, (e) => this.#a(e));
 		let e = this.state();
 		e.playing && this.player.apply(e);
 	}
@@ -8143,22 +8156,25 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 }, td = ["aria-label", "data-tooltip"], nd = {
 	id: "procedural-music-controls-body",
 	class: "expandable"
-}, rd = { class: "wrapper" }, id = { class: "music-controls__tuning plain" }, ad = ["data-tooltip"], od = ["value"], sd = ["value"], cd = { class: "flexrow" }, ld = ["value"], ud = ["value"], dd = { class: "flexrow" }, fd = ["onKeydown"], pd = { class: "flexrow" }, md = ["value"], hd = { value: "" }, gd = ["value"], _d = { class: "flexrow" }, vd = ["value"], yd = { value: "" }, bd = ["value"], xd = ["data-tooltip"], Sd = ["for"], Cd = [
+}, rd = { class: "wrapper" }, id = { class: "music-controls__tuning plain" }, ad = {
+	class: "flexrow",
+	"data-tooltip": "Quieter ↔ Louder, for everyone. Each player's own Procedural Music Volume setting scales it."
+}, od = ["value"], sd = ["data-tooltip"], cd = ["value"], ld = ["value"], ud = { class: "flexrow" }, dd = ["value"], fd = ["value"], pd = { class: "flexrow" }, md = ["onKeydown"], hd = { class: "flexrow" }, gd = ["value"], _d = { value: "" }, vd = ["value"], yd = { class: "flexrow" }, bd = ["value"], xd = { value: "" }, Sd = ["value"], Cd = ["data-tooltip"], wd = ["for"], Td = [
 	"id",
 	"min",
 	"max",
 	"step",
 	"value",
 	"onChange"
-], wd = { class: "flexrow music-controls__cues" }, Td = [
+], Ed = { class: "flexrow music-controls__cues" }, Dd = [
 	"disabled",
 	"data-tooltip",
 	"aria-label",
 	"onClick"
-], Ed = { class: "flexrow" }, Dd = {
+], Od = { class: "flexrow" }, kd = {
 	class: "music-controls__check",
 	"data-tooltip": "Combat steers the sliders and plays cues. With nothing playing, a combat starts the music."
-}, Od = ["checked"], kd = { class: "flexrow music-controls__save" }, Ad = /* @__PURE__ */ _s({
+}, Ad = ["checked"], jd = { class: "flexrow music-controls__save" }, Md = /* @__PURE__ */ _s({
 	__name: "MusicControls",
 	props: { source: {} },
 	setup(e) {
@@ -8266,47 +8282,63 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 			"aria-expanded": i.value,
 			"aria-controls": "procedural-music-controls-body",
 			onClick: Uu(g, ["stop"])
-		}, [o[9] ||= Z("i", {
+		}, [o[10] ||= Z("i", {
 			class: "expand fa-solid fa-angle-up",
 			inert: ""
-		}, null, -1), Z("strong", $u, [o[8] ||= yl(" Procedural Music ", -1), u.value ? (Y(), X("span", ed, Wi(u.value), 1)) : bl("", !0)])], 8, Qu), Z("button", {
+		}, null, -1), Z("strong", $u, [o[9] ||= yl(" Procedural Music ", -1), u.value ? (Y(), X("span", ed, Wi(u.value), 1)) : bl("", !0)])], 8, Qu), Z("button", {
 			type: "button",
 			class: Fi(["inline-control icon fa-solid", n.value.playing ? "fa-square" : "fa-play"]),
 			"aria-label": n.value.playing ? "Stop" : "Play",
 			"data-tooltip": n.value.playing ? "Stop" : "Play",
 			onClick: Uu(_, ["stop"])
 		}, null, 10, td)]), Z("div", nd, [Z("div", rd, [Z("ol", id, [
+			Z("li", ad, [
+				o[11] ||= Z("label", { for: "procedural-music-volume" }, "Volume", -1),
+				Z("i", {
+					class: Fi(["volume-icon fa-fw fa-solid", n.value.volume ? "fa-volume-low" : "fa-volume-xmark"]),
+					inert: ""
+				}, null, 2),
+				Z("input", {
+					id: "procedural-music-volume",
+					type: "range",
+					min: "0",
+					max: "1",
+					step: "0.05",
+					value: n.value.volume,
+					onChange: o[0] ||= (e) => m({ volume: Number(h(e)) })
+				}, null, 40, od)
+			]),
 			Z("li", {
 				class: "flexrow",
 				"data-tooltip": c.value?.description
-			}, [o[10] ||= Z("label", { for: "procedural-music-band" }, "Band", -1), Z("select", {
+			}, [o[12] ||= Z("label", { for: "procedural-music-band" }, "Band", -1), Z("select", {
 				id: "procedural-music-band",
 				value: n.value.band,
-				onChange: o[0] ||= (e) => m({ band: h(e) })
+				onChange: o[1] ||= (e) => m({ band: h(e) })
 			}, [(Y(!0), X(J, null, Hs(e.source.bands, (e) => (Y(), X("option", {
 				key: e.id,
 				value: e.id
-			}, Wi(e.name), 9, sd))), 128))], 40, od)], 8, ad),
-			Z("li", cd, [o[11] ||= Z("label", { for: "procedural-music-preset" }, "Preset", -1), Z("select", {
+			}, Wi(e.name), 9, ld))), 128))], 40, cd)], 8, sd),
+			Z("li", ud, [o[13] ||= Z("label", { for: "procedural-music-preset" }, "Preset", -1), Z("select", {
 				id: "procedural-music-preset",
 				value: n.value.preset,
-				onChange: o[1] ||= (e) => v(h(e))
+				onChange: o[2] ||= (e) => v(h(e))
 			}, [(Y(!0), X(J, null, Hs(e.source.presets, (e) => (Y(), X("option", {
 				key: e.id,
 				value: e.id
-			}, Wi(e.label), 9, ud))), 128))], 40, ld)]),
-			Z("li", dd, [
-				o[12] ||= Z("label", {
+			}, Wi(e.label), 9, fd))), 128))], 40, dd)]),
+			Z("li", pd, [
+				o[14] ||= Z("label", {
 					for: "procedural-music-muse",
 					"data-tooltip": "The tune grows from this"
 				}, "Muse", -1),
 				es(Z("input", {
 					id: "procedural-music-muse",
-					"onUpdate:modelValue": o[2] ||= (e) => r.value = e,
+					"onUpdate:modelValue": o[3] ||= (e) => r.value = e,
 					type: "text",
 					onChange: b,
 					onKeydown: Gu(Uu(b, ["prevent"]), ["enter"])
-				}, null, 40, fd), [[Bu, r.value]]),
+				}, null, 40, md), [[Bu, r.value]]),
 				Z("button", {
 					type: "button",
 					class: "inline-control icon fa-solid fa-dice",
@@ -8315,30 +8347,30 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 					onClick: y
 				})
 			]),
-			Z("li", pd, [o[13] ||= Z("label", { for: "procedural-music-groove" }, "Groove", -1), Z("select", {
+			Z("li", hd, [o[15] ||= Z("label", { for: "procedural-music-groove" }, "Groove", -1), Z("select", {
 				id: "procedural-music-groove",
 				value: n.value.groove ?? "",
-				onChange: o[3] ||= (e) => m({ groove: h(e) || null })
-			}, [Z("option", hd, "Muse's choice (" + Wi(l.value.groove) + ")", 1), (Y(!0), X(J, null, Hs(c.value?.grooves ?? [], (e) => (Y(), X("option", {
+				onChange: o[4] ||= (e) => m({ groove: h(e) || null })
+			}, [Z("option", _d, "Muse's choice (" + Wi(l.value.groove) + ")", 1), (Y(!0), X(J, null, Hs(c.value?.grooves ?? [], (e) => (Y(), X("option", {
 				key: e,
 				value: e
-			}, Wi(e), 9, gd))), 128))], 40, md)]),
-			Z("li", _d, [o[14] ||= Z("label", {
+			}, Wi(e), 9, vd))), 128))], 40, gd)]),
+			Z("li", yd, [o[16] ||= Z("label", {
 				for: "procedural-music-lead",
 				"data-tooltip": "Who plays the tune"
 			}, "Lead", -1), Z("select", {
 				id: "procedural-music-lead",
 				value: n.value.lead ?? "",
-				onChange: o[4] ||= (e) => m({ lead: h(e) || null })
-			}, [Z("option", yd, "Muse's choice (" + Wi(l.value.lead) + ")", 1), (Y(!0), X(J, null, Hs(c.value?.leads ?? [], (e) => (Y(), X("option", {
+				onChange: o[5] ||= (e) => m({ lead: h(e) || null })
+			}, [Z("option", xd, "Muse's choice (" + Wi(l.value.lead) + ")", 1), (Y(!0), X(J, null, Hs(c.value?.leads ?? [], (e) => (Y(), X("option", {
 				key: e,
 				value: e
-			}, Wi(e), 9, bd))), 128))], 40, vd)]),
+			}, Wi(e), 9, Sd))), 128))], 40, bd)]),
 			(Y(), X(J, null, Hs(d, (e) => Z("li", {
 				key: e.key,
 				class: "flexrow",
 				"data-tooltip": e.ends
-			}, [Z("label", { for: `procedural-music-${e.key}` }, Wi(e.label), 9, Sd), Z("input", {
+			}, [Z("label", { for: `procedural-music-${e.key}` }, Wi(e.label), 9, wd), Z("input", {
 				id: `procedural-music-${e.key}`,
 				type: "range",
 				min: e.min,
@@ -8346,8 +8378,8 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 				step: e.step,
 				value: n.value[e.key],
 				onChange: (t) => m({ [e.key]: Number(h(t)) })
-			}, null, 40, Cd)], 8, xd)), 64)),
-			Z("li", wd, [o[15] ||= Z("label", null, "Cues", -1), (Y(), X(J, null, Hs(f, (t) => Z("button", {
+			}, null, 40, Td)], 8, Cd)), 64)),
+			Z("li", Ed, [o[17] ||= Z("label", null, "Cues", -1), (Y(), X(J, null, Hs(f, (t) => Z("button", {
 				key: t.name,
 				type: "button",
 				class: Fi(["inline-control icon fa-solid", t.icon]),
@@ -8355,36 +8387,36 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 				"data-tooltip": t.label,
 				"aria-label": t.label,
 				onClick: (n) => p(e.source.stinger(t.name))
-			}, null, 10, Td)), 64))]),
-			Z("li", Ed, [Z("label", Dd, [Z("input", {
+			}, null, 10, Dd)), 64))]),
+			Z("li", Od, [Z("label", kd, [Z("input", {
 				type: "checkbox",
 				checked: a.value,
-				onChange: o[5] ||= (t) => p(e.source.setFollowsCombat(t.target.checked))
-			}, null, 40, Od), o[16] ||= yl(" Follow combat ", -1)])]),
-			Z("li", kd, [Z("button", {
+				onChange: o[6] ||= (t) => p(e.source.setFollowsCombat(t.target.checked))
+			}, null, 40, Ad), o[18] ||= yl(" Follow combat ", -1)])]),
+			Z("li", jd, [Z("button", {
 				type: "button",
-				onClick: o[6] ||= (t) => p(e.source.saveSong())
-			}, [...o[17] ||= [Z("i", {
+				onClick: o[7] ||= (t) => p(e.source.saveSong())
+			}, [...o[19] ||= [Z("i", {
 				class: "fa-solid fa-music",
 				inert: ""
 			}, null, -1), yl(" Save song ", -1)]]), Z("button", {
 				type: "button",
 				"data-tooltip": "Band and preset: plays a new song on the active scene's name",
-				onClick: o[7] ||= (t) => p(e.source.saveJam())
-			}, [...o[18] ||= [Z("i", {
+				onClick: o[8] ||= (t) => p(e.source.saveJam())
+			}, [...o[20] ||= [Z("i", {
 				class: "fa-solid fa-guitar",
 				inert: ""
 			}, null, -1), yl(" Save jam ", -1)]])])
 		])])])], 2));
 	}
-}), jd = {
+}), Nd = {
 	key: 0,
 	class: "saved-music plain"
-}, Md = ["data-tooltip"], Nd = { class: "saved-music__name ellipsis" }, Pd = ["aria-label", "onClick"], Fd = [
+}, Pd = ["data-tooltip"], Fd = { class: "saved-music__name ellipsis" }, Id = ["aria-label", "onClick"], Ld = [
 	"aria-label",
 	"data-tooltip",
 	"onClick"
-], Id = /* @__PURE__ */ _s({
+], Rd = /* @__PURE__ */ _s({
 	__name: "SavedList",
 	props: { source: {} },
 	setup(e) {
@@ -8409,7 +8441,7 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 				ending: "fade"
 			})) : u(t.source.playSaved(e));
 		}
-		return (t, n) => c.value.length ? (Y(), X("ol", jd, [(Y(!0), X(J, null, Hs(c.value, (t) => (Y(), X("li", {
+		return (t, n) => c.value.length ? (Y(), X("ol", Nd, [(Y(!0), X(J, null, Hs(c.value, (t) => (Y(), X("li", {
 			key: t.id,
 			class: Fi(["saved-music__entry", { playing: l(t.id) }]),
 			"data-tooltip": `${o(t.band)}, ${s(t.preset)}, ${t.detail}`
@@ -8418,47 +8450,47 @@ var Qu = ["aria-expanded"], $u = { class: "ellipsis" }, ed = {
 				class: Fi(["fa-solid", t.icon]),
 				inert: ""
 			}, null, 2),
-			Z("span", Nd, Wi(t.name), 1),
+			Z("span", Fd, Wi(t.name), 1),
 			Z("button", {
 				type: "button",
 				class: "inline-control icon fa-solid fa-trash",
 				"aria-label": `Delete ${t.name}`,
 				"data-tooltip": "Delete",
 				onClick: (n) => u(e.source.deleteSaved(t.id))
-			}, null, 8, Pd),
+			}, null, 8, Id),
 			Z("button", {
 				type: "button",
 				class: Fi(["inline-control icon fa-solid", l(t.id) ? "fa-square" : "fa-play"]),
 				"aria-label": `${l(t.id) ? "Stop" : "Play"} ${t.name}`,
 				"data-tooltip": l(t.id) ? "Stop" : "Play",
 				onClick: (e) => d(t.id)
-			}, null, 10, Fd)
-		], 10, Md))), 128))])) : bl("", !0);
+			}, null, 10, Ld)
+		], 10, Pd))), 128))])) : bl("", !0);
 	}
-}), Ld = /* @__PURE__ */ _s({
+}), zd = /* @__PURE__ */ _s({
 	__name: "MusicSidebar",
 	props: { source: {} },
 	setup(e) {
-		return (t, n) => (Y(), X(J, null, [Q(Ad, { source: e.source }, null, 8, ["source"]), Q(Id, { source: e.source }, null, 8, ["source"])], 64));
+		return (t, n) => (Y(), X(J, null, [Q(Md, { source: e.source }, null, 8, ["source"]), Q(Rd, { source: e.source }, null, 8, ["source"])], 64));
 	}
-}), Rd = (e) => foundry.utils.escapeHTML(e);
-async function zd(e, t) {
+}), Bd = (e) => foundry.utils.escapeHTML(e);
+async function Vd(e, t) {
 	let n = await foundry.applications.api.DialogV2.input({
 		window: { title: e },
-		content: `<div class="form-group"><label>Name</label><div class="form-fields"><input type="text" name="name" value="${Rd(t)}" autofocus></div></div>`,
+		content: `<div class="form-group"><label>Name</label><div class="form-fields"><input type="text" name="name" value="${Bd(t)}" autofocus></div></div>`,
 		ok: { label: "Save" }
 	});
 	return (typeof n?.name == "string" ? n.name.trim() : "") || null;
 }
-async function Bd(e) {
+async function Hd(e) {
 	return await foundry.applications.api.DialogV2.confirm({
 		window: { title: "Delete" },
-		content: `<p>Delete <strong>${Rd(e)}</strong>?</p>`
+		content: `<p>Delete <strong>${Bd(e)}</strong>?</p>`
 	}) === !0;
 }
 // src/module/foundry/music/sidebar-controls.ts
-var Vd = `${e}-controls`, Hd = /* @__PURE__ */ new Map();
-function Ud() {
+var Ud = `${e}-controls`, Wd = /* @__PURE__ */ new Map();
+function Gd() {
 	let n = (e) => ct[e]?.name ?? e;
 	return {
 		bands: Object.values(ct).map(({ id: e, name: t, description: n, grooves: r, leads: i }) => ({
@@ -8482,17 +8514,17 @@ function Ud() {
 		saved: () => M.saved(),
 		subscribeSaved: (e) => M.subscribeSaved(e),
 		saveSong: async () => {
-			let e = await zd("Save song", b(M.state().muse));
+			let e = await Vd("Save song", b(M.state().muse));
 			e && await M.saveSong(e);
 		},
 		saveJam: async () => {
-			let { band: e, preset: t } = M.state(), r = await zd("Save jam", `${n(e)}: ${Ht(t)}`);
+			let { band: e, preset: t } = M.state(), r = await Vd("Save jam", `${n(e)}: ${Ht(t)}`);
 			r && await M.saveJam(r);
 		},
 		playSaved: (e) => M.playSaved(e),
 		deleteSaved: async (e) => {
 			let { songs: t, jams: n } = M.saved(), r = [...t, ...n].find((t) => t.id === e);
-			r && await Bd(r.name) && await M.deleteSaved(e);
+			r && await Hd(r.name) && await M.deleteSaved(e);
 		},
 		followsCombat: () => M.followsCombat(),
 		setFollowsCombat: (e) => M.setFollowsCombat(e),
@@ -8505,24 +8537,24 @@ function Ud() {
 		}
 	};
 }
-function Wd(t) {
-	for (let [e, t] of Hd) e.isConnected || (t.unmount(), Hd.delete(e));
-	if (t.querySelector(`.${Vd}`)) return;
+function Kd(t) {
+	for (let [e, t] of Wd) e.isConnected || (t.unmount(), Wd.delete(e));
+	if (t.querySelector(`.${Ud}`)) return;
 	let n = t.querySelector("[data-application-part=\"controls\"]");
 	if (!n) return;
 	let r = document.createElement("div");
-	r.classList.add(Vd, `${e}-root`), n.after(r);
-	let i = Ud(), a = Yu({ render: () => ql(Ld, { source: i }) });
-	a.mount(r), Hd.set(r, a);
+	r.classList.add(Ud, `${e}-root`), n.after(r);
+	let i = Gd(), a = Yu({ render: () => ql(zd, { source: i }) });
+	a.mount(r), Wd.set(r, a);
 }
 // src/module/hooks/playlist-controls.ts
-function Gd() {
+function qd() {
 	Hooks.on("renderPlaylistDirectory", (e, t) => {
-		game?.user.isGM && Wd(t);
+		game?.user.isGM && Kd(t);
 	});
 }
 // src/module/hooks/jam-scene.ts
-function Kd() {
+function Jd() {
 	Hooks.on("updateScene", (e, t) => {
 		if (t.active !== !0 || !game?.user.isActiveGM) return;
 		let n = M.state();
@@ -8532,8 +8564,8 @@ function Kd() {
 	});
 }
 // src/module/init/register-hooks.ts
-function qd() {
-	Hooks.once("init", Vn), Hooks.once("init", () => M.register()), Hooks.once("setup", Un), wr(), Xr(), Gd(), Kd(), Hooks.once("ready", async () => {
+function Yd() {
+	Hooks.once("init", Vn), Hooks.once("init", () => M.register()), Hooks.once("setup", Un), wr(), Xr(), qd(), Jd(), Hooks.once("ready", async () => {
 		M.start();
 		try {
 			await $n();
@@ -8546,4 +8578,4 @@ function qd() {
 	});
 }
 // src/module/init/index.ts
-qd();
+Yd();

@@ -1,0 +1,34 @@
+{
+  "id": "procedural-music",
+  "title": "Procedural Music",
+  "description": "Background and combat music composed live at the table with the procedural-music library: a new take on every fight.",
+  "version": "0.0.1",
+  "authors": [
+    {
+      "name": "drowsyprof"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/procedural-music.mjs"
+  ],
+  "styles": [
+    "styles/procedural-music.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": true,
+  "packs": [],
+  "packFolders": [],
+  "url": "https://github.com/drowsyprof/Foundry.Procedural-Music",
+  "manifest": "https://github.com/drowsyprof/Foundry.Procedural-Music/releases/latest/download/module.json",
+  "download": "https://github.com/drowsyprof/Foundry.Procedural-Music/releases/download/v0.0.1/module.zip"
+}

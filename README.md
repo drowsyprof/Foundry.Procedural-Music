@@ -16,7 +16,7 @@ return a not-found response even though this repository already exists.
 ## Compatibility
 
 - Package ID: `procedural-music`
-- Current version: `0.0.1`
+- Current version: `0.0.2`
 - Foundry VTT: minimum 14, verified 14
 - Required systems: none declared
 
